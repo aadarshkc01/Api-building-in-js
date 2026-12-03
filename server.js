@@ -10,6 +10,8 @@ let tasks = [
   { id: 3, title: "Write Postman tests", status: "todo", assignee: "Gita" },
 ];
 
+let nextId = 4;
+
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -56,18 +58,39 @@ app.get("/api/tasks/:id", (req, res) => {
 
 // create a new task
 app.post("/api/tasks", (req, res) => {
-    const title = req.body.title;
-    const assignee = req.body.assignee;
+  const title = req.body.title;
+  const assignee = req.body.assignee;
 
-    const task = {
-        id: 4,
-        title: title,
-        status: "todo",
-        assignee: assignee
-    }
+  const task = {
+    id: nextId++,
+    title: title,
+    status: "todo",
+    assignee: assignee,
+  };
 
-    tasks.push(task);
-    res.json(task);
+  if (!title || title === "" || title.trim().length < 3) {
+    res.status(400).json({
+      message: "Title must be at least greater than 3 characters!",
+    });
+  }
+
+  if (!assignee || assignee === "" || assignee.trim().length < 3) {
+    res.status(400).json({
+      message: "Assingee must be at least greater than 3 characters!",
+    });
+  }
+
+  tasks.push(task);
+  res.json(task);
+});
+
+app.delete("/api/tasks/:id", (req, res) => {
+  const objectToBeDeleted = tasks.find((t) => t.id === Number(req.params.id));
+  if (!objectToBeDeleted) return res.status(404).json({ message: "Task not found!" });
+
+  const indexToBeDel = parseInt(objectToBeDeleted.id) - 1; 
+  tasks.splice(indexToBeDel, 1);
+  res.status(204).send();
 });
 
 app.listen(port, () => {
