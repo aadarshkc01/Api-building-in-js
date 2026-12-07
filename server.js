@@ -1,7 +1,8 @@
 const express = require("express");
+const db = require("./db");
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 // tasks list
 let tasks = [
@@ -19,27 +20,12 @@ app.get("/", (req, res) => {
 });
 
 // tasks read all API
-app.get("/api/tasks", (req, res) => {
+app.get("/api/tasks", async (req, res) => {
   const status = req.query.status;
   const id = req.query.id;
 
-  let result = tasks;
-  // filter by status
-  if (status) {
-    result = tasks.filter((t) => t.status === status);
-  }
-  // filter by id
-  if (id) {
-    result = tasks.filter((t) => t.id == id);
-  }
-
-  if (result.length < 1) {
-    res.status(404).json({
-      message: "Please try with other filters!",
-    });
-  } else {
-    res.status(200).json(result);
-  }
+  const tasks = await db.getAllTasks(status);
+  res.json(tasks);
 });
 
 // task read one api
@@ -86,13 +72,22 @@ app.post("/api/tasks", (req, res) => {
 
 app.delete("/api/tasks/:id", (req, res) => {
   const objectToBeDeleted = tasks.find((t) => t.id === Number(req.params.id));
-  if (!objectToBeDeleted) return res.status(404).json({ message: "Task not found!" });
+  if (!objectToBeDeleted)
+    return res.status(404).json({ message: "Task not found!" });
 
-  const indexToBeDel = parseInt(objectToBeDeleted.id) - 1; 
+  const indexToBeDel = parseInt(objectToBeDeleted.id) - 1;
   tasks.splice(indexToBeDel, 1);
   res.status(204).send();
 });
 
-app.listen(port, () => {
-  console.log(`Task API listening on http://localhost:${port}`);
-});
+db.testConnection()
+  .then(() => {
+    console.log("Connected to MySQL");
+    app.listen(port, () => {
+      console.log(`Task API listening on http://localhost:${port}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Couldn't connect to MySQL", err.message);
+    process.exit(1);
+  });

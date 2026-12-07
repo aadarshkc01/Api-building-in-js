@@ -1,17 +1,17 @@
-{ 
-  "name": "task-board-api",
-  "version": "1.0.0",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "express": "^5.3.0"
-  }
+{
+    "name": "task-board-api",
+    "version": "1.0.0",
+    "main": "server.js",
+    "scripts": {
+        "start": "node --env-file=.env server.js",
+        "dev": "node --env-file=.env --watch server.js"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "dependencies": {
+        "express": "^5.3.0",
+        "mysql2": "^3.26.1"
+    }
 }
- 
