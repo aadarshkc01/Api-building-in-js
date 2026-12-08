@@ -1,192 +1,93 @@
 const express = require("express");
+const db = require("./db");
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-// task list
+// tasks list
 let tasks = [
   { id: 1, title: "Design login page", status: "done", assignee: "Sita" },
-  { id: 2, title: "Build tasks API", status: "inprogress", assignee: "Ram" },
+  { id: 2, title: "Build tasks API", status: "in-progress", assignee: "Ram" },
   { id: 3, title: "Write Postman tests", status: "todo", assignee: "Gita" },
 ];
+
+let nextId = 4;
 
 app.use(express.json());
 
 app.get("/", (req, res) => {
-  res.json({ message: "Task Api is running!" });
+  res.json({ message: "Task API is running" });
 });
 
-/*
-app.get('/api/tasks', (req, res) => {
+// tasks read all API
+app.get("/api/tasks", async (req, res) => {
   const status = req.query.status;
   const id = req.query.id;
 
-  let result = tasks;
-
-  if (status) {
-    result = tasks.filter((t) => t.status === status);
-  }
-
-  result = tasks.filter((t) => t.id == id);
-
-  if (result.length < 1) {
-    res.status(404).json({ message: 'No task found' });
-  }
-
-  res.json(result);
-});
-*/
-
-// get all tasks
-app.get("/api/tasks", (req, res) => {
-  res
-    .status(200)
-    .json({
-      message: "All tasks fetched successfully",
-      tasks: tasks,
-    });
+  const tasks = await db.getAllTasks(status);
+  res.json(tasks);
 });
 
-// get a task by id
+// task read one api
 app.get("/api/tasks/:id", (req, res) => {
   const taskId = Number(req.params.id);
-
   const task = tasks.find((t) => t.id === taskId);
 
   if (!task) {
-    return res.status(404).json({
-      message: `Task not found with taskId ${taskId}`,
+    res.status(404).json({
+      message: `Task with ID: ${taskId} not found`,
     });
+  } else {
+    res.json(task);
   }
-
-  res.status(200).json({
-    message: `Task fetched with taskId ${taskId}`,
-    task: task,
-  });
 });
 
-let nextId = 3;
 // create a new task
 app.post("/api/tasks", (req, res) => {
-  let { title, assignee, status } = req.body;
+  const title = req.body.title;
+  const assignee = req.body.assignee;
 
-  title = title?.trim();
-  assignee = assignee?.trim();
-  status = status?.trim();
-
-  const existingTask = tasks.find((t) => t.title === title);
-
-  if (existingTask) {
-    return res.status(400).json({
-      message: `Task with title ${title} already exists`,
-    });
-  }
-
-  if (!title || title.length < 3) {
-    return res.status(400).json({
-      message: "Title is required and must be at least 3 characters long",
-    });
-  }
-
-  if (!assignee || assignee.length < 2) {
-    return res.status(400).json({
-      message: "Assignee is required and must be at least 2 characters long",
-    });
-  }
-
-
-  const newTask = {
-    id: ++nextId,
-    title,
-    status,
-    assignee,
+  const task = {
+    id: nextId++,
+    title: title,
+    status: "todo",
+    assignee: assignee,
   };
 
-  tasks.push(newTask);
+  if (!title || title === "" || title.trim().length < 3) {
+    res.status(400).json({
+      message: "Title must be at least greater than 3 characters!",
+    });
+  }
 
-  res.status(201).json({
-    message: `Task created with title ${title}`,
-    task: newTask,
-  });
+  if (!assignee || assignee === "" || assignee.trim().length < 3) {
+    res.status(400).json({
+      message: "Assingee must be at least greater than 3 characters!",
+    });
+  }
+
+  tasks.push(task);
+  res.json(task);
 });
 
-// update a task
-app.patch("/api/tasks/:id", (req, res) => {
-  const taskId = Number(req.params.id);
-
-  let { title, status, assignee } = req.body;
-
-  title = title?.trim();
-  status = status?.trim();
-  assignee = assignee?.trim();
-
-  const task = tasks.find((t) => t.id === taskId);
-
-  if (!task) {
-    return res.status(404).json({
-      message: `Task not found with taskId ${taskId}`,
-    });
-  }
-
-  if (!title || title.length < 3) {
-    return res.status(400).json({
-      message: "Title is required and must be at least 3 characters long",
-    });
-  }
-
-  if (!assignee || assignee.length < 2) {
-    return res.status(400).json({
-      message: "Assignee is required and must be at least 2 characters long",
-    });
-  }
-
-  if (
-    task.title === title &&
-    task.status === status &&
-    task.assignee === assignee
-  ) {
-    return res.status(400).json({
-      message: "No changes detected in the task",
-    });
-  }
-
-  const updatedTask = {
-    ...task,
-    title,
-    status,
-    assignee,
-  };
-
-  tasks = tasks.map((t) =>
-    t.id === taskId ? updatedTask : t
-  );
-
-  res.status(200).json({
-    message: `Task updated with taskId ${taskId}`,
-    task: updatedTask,
-  });
-});
-
-// delete a task
 app.delete("/api/tasks/:id", (req, res) => {
-  const taskId = Number(req.params.id);
+  const objectToBeDeleted = tasks.find((t) => t.id === Number(req.params.id));
+  if (!objectToBeDeleted)
+    return res.status(404).json({ message: "Task not found!" });
 
-  const index = tasks.findIndex((t) => t.id === taskId);
+  const indexToBeDel = parseInt(objectToBeDeleted.id) - 1;
+  tasks.splice(indexToBeDel, 1);
+  res.status(204).send();
+});
 
-  if (index === -1) {
-    return res.status(404).json({
-      message: `Task not found with taskId ${taskId}`,
+db.testConnection()
+  .then(() => {
+    console.log("Connected to MySQL");
+    app.listen(port, () => {
+      console.log(`Task API listening on http://localhost:${port}`);
     });
-  }
-
-  const deletedTask = tasks.splice(index, 1);
-
-  res.status(200).json({
-    message: `Task deleted with taskId ${taskId}`,
-    task: deletedTask[0],
+  })
+  .catch((err) => {
+    console.error("Couldn't connect to MySQL", err.message);
+    process.exit(1);
   });
-});
-
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
-});
